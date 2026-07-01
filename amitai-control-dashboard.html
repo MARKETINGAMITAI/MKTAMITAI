@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMITAI · Control de Marketing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --navy:#0B2E73;
+    --blue:#176CFF;
+    --gold:#FFC107;
+    --bg:#F2F5FA;
+    --surface:#FFFFFF;
+    --ink:#0B2E73;
+    --muted:#5C6B8A;
+    --line:#E3E9F5;
+    --good:#1E9E6B;
+    --bad:#D64545;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Open Sans',sans-serif;}
+  h1,h2,h3,.display{font-family:'Montserrat',sans-serif;}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px 80px;}
+
+  /* ---------- HEADER ---------- */
+  header{background:linear-gradient(120deg,var(--navy) 0%,#0E3A93 100%);color:#fff;padding:28px 0;position:relative;overflow:hidden;}
+  header::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,193,7,.20) 0%,rgba(255,193,7,0) 70%);}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;position:relative;z-index:1;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{width:40px;height:40px;border-radius:9px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Montserrat';font-weight:800;color:var(--navy);font-size:18px;overflow:hidden;flex-shrink:0;}
+  .brand-mark img{width:100%;height:100%;object-fit:contain;padding:5px;}
+  .brand-text .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;font-weight:600;}
+  .brand-text h1{margin:2px 0 0;font-size:22px;font-weight:700;}
+  .sync{display:flex;align-items:center;gap:10px;font-size:13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);padding:8px 14px;border-radius:100px;}
+  .pulse{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.6);}70%{box-shadow:0 0 0 8px rgba(74,222,128,0);}100%{box-shadow:0 0 0 0 rgba(74,222,128,0);}}
+  #syncLabel{opacity:.9;}
+  #refreshBtn{background:var(--gold);border:none;color:var(--navy);font-weight:700;font-size:12.5px;padding:8px 16px;border-radius:100px;cursor:pointer;font-family:'Montserrat';}
+  #refreshBtn:hover{filter:brightness(1.05);}
+
+  /* ---------- NAV ---------- */
+  nav{display:flex;gap:6px;margin:22px 0 26px;background:var(--surface);padding:6px;border-radius:14px;border:1px solid var(--line);width:fit-content;}
+  nav button{border:none;background:transparent;padding:10px 20px;border-radius:10px;font-family:'Montserrat';font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer;transition:.15s;}
+  nav button.active{background:var(--navy);color:#fff;}
+
+  /* ---------- KPI CARDS ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px;}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px;position:relative;overflow:hidden;}
+  .kpi .label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+  .kpi .value{font-family:'Montserrat';font-size:30px;font-weight:800;margin:6px 0 4px;color:var(--navy);}
+  .kpi .delta{font-size:12.5px;font-weight:600;}
+  .kpi .delta.up{color:var(--good);} .kpi .delta.down{color:var(--bad);}
+  .kpi .bar-track{height:6px;border-radius:100px;background:var(--line);margin-top:12px;overflow:hidden;}
+  .kpi .bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--gold));border-radius:100px;}
+
+  /* ---------- PANELS ---------- */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:22px;}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+  .panel-head h2{font-size:16px;margin:0;color:var(--navy);}
+  .panel-head .who{font-size:12px;color:var(--muted);font-weight:600;background:var(--bg);padding:4px 10px;border-radius:100px;}
+  .grid-2{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media(max-width:880px){.grid-2,.grid-4{grid-template-columns:1fr;}}
+  canvas{max-height:280px;}
+  .tabs-inline{display:flex;gap:6px;margin-bottom:14px;}
+  .tabs-inline button{border:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:600;font-family:'Montserrat';padding:6px 14px;border-radius:100px;cursor:pointer;color:var(--muted);}
+  .tabs-inline button.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+
+  .section{display:none;}
+  .section.active{display:block;}
+  .footnote{font-size:11.5px;color:var(--muted);margin-top:6px;}
+  .loading{padding:60px 0;text-align:center;color:var(--muted);font-family:'Montserrat';}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-mark" id="brandMark">
+          <img src="logo.png" alt="AMITAI" onerror="this.remove(); document.getElementById('brandMark').textContent='A';">
+        </div>
+        <div class="brand-text">
+          <div class="eyebrow">AMITAI · Marketing</div>
+          <h1>Control General</h1>
+        </div>
+      </div>
+      <div class="sync">
+        <span class="pulse"></span>
+        <span id="syncLabel">Sincronizando…</span>
+        <button id="refreshBtn" onclick="loadAll()">Actualizar</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav>
+    <button class="active" data-tab="resumen">Resumen</button>
+    <button data-tab="diseno">Diseño</button>
+    <button data-tab="redes">Redes</button>
+    <button data-tab="campanas">Campañas</button>
+  </nav>
+
+  <div id="loading" class="loading">Cargando datos desde Google Sheets…</div>
+
+  <!-- RESUMEN -->
+  <div class="section active" id="tab-resumen">
+    <div class="kpis" id="kpiResumen"></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h2>Piezas de diseño por mes</h2><span class="who">Rodrigo</span></div>
+        <canvas id="chartResumenDiseno"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Leads calificados · México</h2><span class="who">Mauricio</span></div>
+        <canvas id="chartResumenLeads"></canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Seguidores totales por plataforma</h2><span class="who">Eduardo</span></div>
+      <canvas id="chartResumenRedes"></canvas>
+    </div>
+  </div>
+
+  <!-- DISEÑO -->
+  <div class="section" id="tab-diseno">
+    <div class="kpis" id="kpiDiseno"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Piezas entregadas vs objetivo mensual</h2><span class="who">Rodrigo</span></div>
+      <canvas id="chartDisenoMensual"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Piezas por semana (últimos 3 meses)</h2></div>
+      <canvas id="chartDisenoSemanal"></canvas>
+    </div>
+  </div>
+
+  <!-- REDES -->
+  <div class="section" id="tab-redes">
+    <div class="kpis" id="kpiRedes"></div>
+    <div class="grid-4" id="redesMini"></div>
+    <div class="panel" style="margin-top:20px;">
+      <div class="panel-head"><h2>Seguidores ganados por mes</h2><span class="who">Eduardo</span></div>
+      <div class="tabs-inline" id="redesTabs"></div>
+      <canvas id="chartRedesGanados"></canvas>
+    </div>
+  </div>
+
+  <!-- CAMPAÑAS -->
+  <div class="section" id="tab-campanas">
+    <div class="kpis" id="kpiCampanas"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Contactos totales vs calificados</h2><span class="who">Mauricio</span></div>
+      <div class="tabs-inline" id="mercadoTabs"></div>
+      <canvas id="chartCampanas"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>% de calificación por mercado</h2></div>
+      <canvas id="chartCampanasTasa"></canvas>
+    </div>
+  </div>
+
+  <p class="footnote" id="footnote"></p>
+</div>
+
+<script>
+const SHEETS = {
+  diseno:   "1BLsaaeWMZFcuj91MFR1JSXGcxZGb3xr7uHJ8svOnmaM",
+  redes:    "1LxZ56g-bud6tHPmzztUEyqbcrMJTClKHDef1BBlyFyE",
+  campanas: "1DhUGEveMIlUZ7-_3vdcKEuuKoHIGjT5bsJQ4redAhj0",
+};
+const csvUrl = id => `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv`;
+
+const COLORS = { navy:"#0B2E73", blue:"#176CFF", gold:"#FFC107", grey:"#9AA7C7", good:"#1E9E6B", bad:"#D64545" };
+const PLATFORM_COLORS = { "AMITAI": COLORS.navy, "E+E": COLORS.gold, "Integriline USA": COLORS.grey, "GTH": COLORS.blue };
+const MARKET_COLORS = { "Mexico": COLORS.navy, "Ecuador": COLORS.gold, "Colombia": COLORS.blue };
+
+Chart.defaults.font.family = "'Open Sans', sans-serif";
+Chart.defaults.color = "#5C6B8A";
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+
+let DATA = { diseno: [], redes: [], campanas: [] };
+let charts = {};
+
+function fetchCSV(url){
+  return fetch(url).then(r => r.text()).then(t => Papa.parse(t, {header:true, skipEmptyLines:true}).data);
+}
+
+async function loadAll(){
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('syncLabel').textContent = 'Sincronizando…';
+  try{
+    const [d, r, c] = await Promise.all([
+      fetchCSV(csvUrl(SHEETS.diseno)),
+      fetchCSV(csvUrl(SHEETS.redes)),
+      fetchCSV(csvUrl(SHEETS.campanas)),
+    ]);
+    DATA.diseno = d.map(row => ({...row, Piezas_Entregadas:+row.Piezas_Entregadas||0, Objetivo_Mensual:+row.Objetivo_Mensual||null}));
+    DATA.redes = r.map(row => ({...row, Seguidores_Fin_Mes:+row.Seguidores_Fin_Mes||null, Seguidores_Ganados_Mes: row.Seguidores_Ganados_Mes==="" ? null : +row.Seguidores_Ganados_Mes}));
+    DATA.campanas = c.map(row => ({...row, Total_Contactos:+row.Total_Contactos||0, Cualificados:+row.Cualificados||0}));
+    render();
+    const now = new Date();
+    document.getElementById('syncLabel').textContent = 'Actualizado ' + now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+  }catch(err){
+    document.getElementById('syncLabel').textContent = 'Error al sincronizar';
+    document.getElementById('loading').innerHTML = 'No se pudo leer el Sheet. Revisa que las 3 hojas estén compartidas como "Cualquier persona con el enlace — Lector".';
+    console.error(err);
+    return;
+  }
+  document.getElementById('loading').style.display = 'none';
+}
+
+function mesesUnicosDiseno(){
+  const seen = [];
+  DATA.diseno.forEach(r => { if(!seen.includes(r.Mes)) seen.push(r.Mes); });
+  return seen;
+}
+function mesesUnicosRedes(){
+  const seen = [];
+  DATA.redes.forEach(r => { if(!seen.includes(r.Mes)) seen.push(r.Mes); });
+  return seen.sort();
+}
+function mesesUnicosCampanas(mercado){
+  return DATA.campanas.filter(r=>r.Mercado===mercado).map(r=>r.Mes).sort();
+}
+
+function kpiCard(label, value, deltaText, deltaUp, pct){
+  const barHTML = pct!=null ? `<div class="bar-track"><div class="bar-fill" style="width:${Math.min(pct,100)}%"></div></div>` : '';
+  const deltaHTML = deltaText ? `<div class="delta ${deltaUp?'up':'down'}">${deltaUp?'▲':'▼'} ${deltaText}</div>` : '';
+  return `<div class="kpi"><div class="label">${label}</div><div class="value">${value}</div>${deltaHTML}${barHTML}</div>`;
+}
+
+function destroy(id){ if(charts[id]){ charts[id].destroy(); } }
+
+function render(){
+  renderResumen();
+  renderDiseno();
+  renderRedes();
+  renderCampanas();
+}
+
+// ---------------- RESUMEN ----------------
+function renderResumen(){
+  const meses = mesesUnicosDiseno();
+  const lastMes = meses[meses.length-1];
+  const lastRows = DATA.diseno.filter(r=>r.Mes===lastMes);
+  const totalPiezas = lastRows.reduce((s,r)=>s+r.Piezas_Entregadas,0);
+  const objetivo = lastRows[0]?.Objetivo_Mensual;
+
+  const mMeses = mesesUnicosRedes();
+  const lastRedesMes = mMeses[mMeses.length-1];
+  const totalSeguidoresAmitaiEE = DATA.redes.filter(r=>r.Mes===lastRedesMes && (r.Plataforma==="AMITAI"||r.Plataforma==="E+E"))
+      .reduce((s,r)=>s+(r.Seguidores_Fin_Mes||0),0);
+
+  const cMexico = DATA.campanas.filter(r=>r.Mercado==="Mexico");
+  const lastCampMes = mesesUnicosCampanas("Mexico").slice(-1)[0];
+  const lastCamp = cMexico.find(r=>r.Mes===lastCampMes);
+  const tasa = lastCamp ? Math.round(lastCamp.Cualificados/lastCamp.Total_Contactos*100) : 0;
+
+  document.getElementById('kpiResumen').innerHTML =
+    kpiCard('Piezas de diseño · ' + lastMes, totalPiezas, objetivo?`objetivo ${objetivo}`:null, objetivo?totalPiezas>=objetivo:true, objetivo?(totalPiezas/objetivo*100):null) +
+    kpiCard('Seguidores AMITAI + E+E · ' + lastRedesMes, totalSeguidoresAmitaiEE.toLocaleString('es-MX'), null, true, null) +
+    kpiCard('Leads calificados México · ' + lastCampMes, lastCamp?lastCamp.Cualificados:'—', lastCamp?`${tasa}% de ${lastCamp.Total_Contactos} contactos`:null, true, tasa);
+
+  destroy('resumenDiseno');
+  charts.resumenDiseno = new Chart(document.getElementById('chartResumenDiseno'), {
+    type:'bar',
+    data:{ labels: meses, datasets:[
+      { label:'Piezas entregadas', data: meses.map(m=>DATA.diseno.filter(r=>r.Mes===m).reduce((s,r)=>s+r.Piezas_Entregadas,0)), backgroundColor: COLORS.blue, borderRadius:6, maxBarThickness:34 },
+      { label:'Objetivo', data: meses.map(m=>{const row=DATA.diseno.find(r=>r.Mes===m); return row?row.Objetivo_Mensual:null;}), type:'line', borderColor: COLORS.gold, borderWidth:2, pointRadius:3, pointBackgroundColor:COLORS.gold, tension:.3 }
+    ]},
+    options:{ responsive:true, plugins:{legend:{position:'top', align:'end'}}, scales:{ y:{ beginAtZero:true, grid:{color:'#EEF1F8'} }, x:{ grid:{display:false} } } }
+  });
+
+  const leadsMeses = mesesUnicosCampanas("Mexico");
+  destroy('resumenLeads');
+  charts.resumenLeads = new Chart(document.getElementById('chartResumenLeads'), {
+    type:'line',
+    data:{ labels: leadsMeses, datasets:[
+      { label:'Cualificados', data: leadsMeses.map(m=>cMexico.find(r=>r.Mes===m)?.Cualificados||0), borderColor: COLORS.navy, backgroundColor:'rgba(11,46,115,.08)', fill:true, tension:.35, pointRadius:3 }
+    ]},
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, grid:{color:'#EEF1F8'} }, x:{ grid:{display:false} } } }
+  });
+
+  destroy('resumenRedes');
+  const plataformas = ["AMITAI","E+E","Integriline USA","GTH"];
+  charts.resumenRedes = new Chart(document.getElementById('chartResumenRedes'), {
+    type:'line',
+    data:{ labels: mMeses, datasets: plataformas.map(p=>({
+        label:p, data: mMeses.map(m=>DATA.redes.find(r=>r.Mes===m && r.Plataforma===p)?.Seguidores_Fin_Mes||null),
+        borderColor: PLATFORM_COLORS[p], backgroundColor: PLATFORM_COLORS[p], yAxisID: p==="GTH"?'y1':'y', tension:.3, pointRadius:2
+      })) },
+    options:{ responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top', align:'end'}},
+      scales:{
+        y:{ position:'left', grid:{color:'#EEF1F8'}, title:{display:true,text:'AMITAI / E+E / Integriline'} },
+        y1:{ position:'right', grid:{display:false}, title:{display:true,text:'GTH'} },
+        x:{ grid:{display:false} }
+      }
+    }
+  });
+}
+
+// ---------------- DISEÑO ----------------
+function renderDiseno(){
+  const meses = mesesUnicosDiseno();
+  const lastMes = meses[meses.length-1];
+  const lastRows = DATA.diseno.filter(r=>r.Mes===lastMes);
+  const totalPiezas = lastRows.reduce((s,r)=>s+r.Piezas_Entregadas,0);
+  const objetivo = lastRows[0]?.Objetivo_Mensual;
+  const avgUltimos3 = meses.slice(-4,-1).map(m=>DATA.diseno.filter(r=>r.Mes===m).reduce((s,r)=>s+r.Piezas_Entregadas,0));
+  const avg = avgUltimos3.length? Math.round(avgUltimos3.reduce((a,b)=>a+b,0)/avgUltimos3.length) : 0;
+
+  document.getElementById('kpiDiseno').innerHTML =
+    kpiCard('Piezas · ' + lastMes, totalPiezas, objetivo?`objetivo ${objetivo}`:null, objetivo?totalPiezas>=objetivo:true, objetivo?(totalPiezas/objetivo*100):null) +
+    kpiCard('Objetivo mensual vigente', objetivo||'—', null, true, null) +
+    kpiCard('Promedio 3 meses previos', avg, null, true, null);
+
+  destroy('disenoMensual');
+  charts.disenoMensual = new Chart(document.getElementById('chartDisenoMensual'), {
+    type:'bar',
+    data:{ labels: meses, datasets:[
+      { label:'Piezas entregadas', data: meses.map(m=>DATA.diseno.filter(r=>r.Mes===m).reduce((s,r)=>s+r.Piezas_Entregadas,0)), backgroundColor: meses.map(m=>{
+          const rows = DATA.diseno.filter(r=>r.Mes===m); const t = rows.reduce((s,r)=>s+r.Piezas_Entregadas,0); const o = rows[0]?.Objetivo_Mensual;
+          return (o && t<o) ? COLORS.bad : COLORS.blue;
+        }), borderRadius:6, maxBarThickness:38 },
+      { label:'Objetivo', data: meses.map(m=>{const row=DATA.diseno.find(r=>r.Mes===m); return row?row.Objetivo_Mensual:null;}), type:'line', borderColor: COLORS.gold, borderWidth:2, pointRadius:3, pointBackgroundColor:COLORS.gold, tension:.3 }
+    ]},
+    options:{ responsive:true, plugins:{legend:{position:'top', align:'end'}}, scales:{ y:{ beginAtZero:true, grid:{color:'#EEF1F8'} }, x:{ grid:{display:false} } } }
+  });
+
+  const ult3 = meses.slice(-3);
+  const semanasLabels = [];
+  const semanasData = [];
+  ult3.forEach(m=>{
+    DATA.diseno.filter(r=>r.Mes===m).forEach(r=>{ semanasLabels.push(m.slice(0,3)+' '+r.Semana.replace('Semana','S')); semanasData.push(r.Piezas_Entregadas); });
+  });
+  destroy('disenoSemanal');
+  charts.disenoSemanal = new Chart(document.getElementById('chartDisenoSemanal'), {
+    type:'bar',
+    data:{ labels: semanasLabels, datasets:[{ label:'Piezas por semana', data: semanasData, backgroundColor: COLORS.navy, borderRadius:5, maxBarThickness:26 }] },
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, grid:{color:'#EEF1F8'} }, x:{ grid:{display:false}, ticks:{maxRotation:0, autoSkip:true} } } }
+  });
+}
+
+// ---------------- REDES ----------------
+let redesActiva = "AMITAI";
+function renderRedes(){
+  const mMeses = mesesUnicosRedes();
+  const lastMes = mMeses[mMeses.length-1];
+  const totalHoy = DATA.redes.filter(r=>r.Mes===lastMes).reduce((s,r)=>s+(r.Seguidores_Fin_Mes||0),0);
+  const ganadosMes = DATA.redes.filter(r=>r.Mes===lastMes).reduce((s,r)=>s+(r.Seguidores_Ganados_Mes||0),0);
+
+  document.getElementById('kpiRedes').innerHTML =
+    kpiCard('Seguidores totales (todas las marcas) · ' + lastMes, totalHoy.toLocaleString('es-MX'), null, true, null) +
+    kpiCard('Ganados este mes', (ganadosMes>=0?'+':'')+ganadosMes, null, ganadosMes>=0, null);
+
+  const plataformas = ["AMITAI","E+E","Integriline USA","GTH"];
+  document.getElementById('redesMini').innerHTML = plataformas.map(p=>{
+    const row = DATA.redes.find(r=>r.Mes===lastMes && r.Plataforma===p);
+    const val = row?.Seguidores_Fin_Mes ?? '—';
+    const gan = row?.Seguidores_Ganados_Mes;
+    return `<div class="kpi"><div class="label">${p}</div><div class="value" style="color:${PLATFORM_COLORS[p]}">${val.toLocaleString?val.toLocaleString('es-MX'):val}</div>${gan!=null?`<div class="delta ${gan>=0?'up':'down'}">${gan>=0?'▲':'▼'} ${gan} este mes</div>`:''}</div>`;
+  }).join('');
+
+  document.getElementById('redesTabs').innerHTML = plataformas.map(p=>`<button class="${p===redesActiva?'active':''}" onclick="setRedesTab('${p}')">${p}</button>`).join('');
+
+  destroy('redesGanados');
+  const rows = DATA.redes.filter(r=>r.Plataforma===redesActiva);
+  charts.redesGanados = new Chart(document.getElementById('chartRedesGanados'), {
+    type:'bar',
+    data:{ labels: mMeses, datasets:[{ label:'Seguidores ganados', data: mMeses.map(m=>rows.find(r=>r.Mes===m)?.Seguidores_Ganados_Mes ?? null),
+      backgroundColor: mMeses.map(m=>{ const v = rows.find(r=>r.Mes===m)?.Seguidores_Ganados_Mes; return (v!=null && v<0) ? COLORS.bad : PLATFORM_COLORS[redesActiva]; }), borderRadius:6, maxBarThickness:34 }] },
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ grid:{color:'#EEF1F8'} }, x:{ grid:{display:false} } } }
+  });
+}
+function setRedesTab(p){ redesActiva = p; renderRedes(); }
+
+// ---------------- CAMPAÑAS ----------------
+let mercadoActivo = "Mexico";
+function renderCampanas(){
+  const mercados = ["Mexico","Ecuador","Colombia"];
+  const meses = mesesUnicosCampanas(mercadoActivo);
+  const lastMes = meses[meses.length-1];
+  const rows = DATA.campanas.filter(r=>r.Mercado===mercadoActivo);
+  const last = rows.find(r=>r.Mes===lastMes);
+  const tasa = last ? Math.round(last.Cualificados/last.Total_Contactos*100) : 0;
+  const totalAcum = rows.reduce((s,r)=>s+r.Cualificados,0);
+
+  document.getElementById('kpiCampanas').innerHTML =
+    kpiCard('Contactos · ' + mercadoActivo + ' ' + lastMes, last?last.Total_Contactos:'—', null, true, null) +
+    kpiCard('Calificados · ' + lastMes, last?last.Cualificados:'—', last?`${tasa}% del total`:null, true, tasa) +
+    kpiCard('Calificados acumulados (12 meses)', totalAcum, null, true, null);
+
+  document.getElementById('mercadoTabs').innerHTML = mercados.map(m=>`<button class="${m===mercadoActivo?'active':''}" onclick="setMercadoTab('${m}')">${m}</button>`).join('');
+
+  destroy('campanas');
+  charts.campanas = new Chart(document.getElementById('chartCampanas'), {
+    type:'bar',
+    data:{ labels: meses, datasets:[
+      { label:'Total contactos', data: meses.map(m=>rows.find(r=>r.Mes===m)?.Total_Contactos||0), backgroundColor:'#D8E1F5', borderRadius:6, maxBarThickness:30 },
+      { label:'Calificados', data: meses.map(m=>rows.find(r=>r.Mes===m)?.Cualificados||0), backgroundColor: MARKET_COLORS[mercadoActivo], borderRadius:6, maxBarThickness:30 }
+    ]},
+    options:{ responsive:true, plugins:{legend:{position:'top', align:'end'}}, scales:{ y:{ beginAtZero:true, grid:{color:'#EEF1F8'} }, x:{ grid:{display:false} } } }
+  });
+
+  destroy('campanasTasa');
+  charts.campanasTasa = new Chart(document.getElementById('chartCampanasTasa'), {
+    type:'line',
+    data:{ labels: mesesUnicosCampanas("Mexico"), datasets: mercados.map(m=>{
+      const mr = DATA.campanas.filter(r=>r.Mercado===m);
+      const ms = mesesUnicosCampanas(m);
+      return { label:m, data: mesesUnicosCampanas("Mexico").map(mo=>{ const r = mr.find(x=>x.Mes===mo); return r ? Math.round(r.Cualificados/r.Total_Contactos*1000)/10 : null; }),
+        borderColor: MARKET_COLORS[m], backgroundColor: MARKET_COLORS[m], tension:.3, pointRadius:2 };
+    })},
+    options:{ responsive:true, plugins:{legend:{position:'top', align:'end'}}, scales:{ y:{ beginAtZero:true, grid:{color:'#EEF1F8'}, title:{display:true,text:'% calificación'} }, x:{ grid:{display:false} } } }
+  });
+}
+function setMercadoTab(m){ mercadoActivo = m; renderCampanas(); }
+
+// ---------------- NAV ----------------
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('footnote').textContent = 'Fuente: Google Sheets (Diseño, Redes, Campañas) — AMITAI Marketing. Datos capturados por Rodrigo, Eduardo y Mauricio.';
+
+loadAll();
+</script>
+</body>
+</html>
